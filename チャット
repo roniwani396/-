@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>雑談部屋 - NIGHT SNOW</title>
+  <style>
+    html, body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: radial-gradient(circle at 70% 20%, #1c2330 20%, #090d13 75%);
+      position: relative;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      z-index: 0;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      pointer-events: none;
+      opacity: 0.14;
+      background: url('https://www.transparenttextures.com/patterns/stardust.png');
+    }
+    #snow-canvas {
+      position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events:none;
+    }
+    #container {
+      max-width: 440px;
+      margin: 60px auto;
+      background: rgba(28,30,42,0.80);
+      backdrop-filter: blur(18px) brightness(1.17);
+      box-shadow: 0 8px 48px 0 #00072a48, 0 1.5px 8px #8ba7ff22;
+      border-radius: 24px;
+      padding: 32px 24px 22px 24px;
+      border: 2px solid rgba(87,170,255,0.10);
+      position: relative;
+      z-index: 9;
+      overflow: hidden;
+    }
+    h2 {
+      text-align: center;
+      color: #daf3ff;
+      letter-spacing: 0.13em;
+      text-shadow: 0 2px 12px #4f84e955, 0 0 1px #fff9;
+      font-size: 1.45em;
+      margin-bottom:18px;
+    }
+    #messages {
+      height: 240px;
+      overflow-y: auto;
+      border: 1px solid #37507522;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 13px;
+      background: rgba(17,23,36,0.27);
+      box-shadow: 0 0 12px #a1faff13;
+      color: #dde1ec;
+      font-size: 1em;
+      transition: background 0.3s;
+    }
+    .msg {
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(90deg, #1b2046c5, #15192acc 70%);
+      border-radius: 6px;
+      padding: 4px 9px;
+      box-shadow: 0 1px 9px #125be42a;
+      word-break: break-all;
+      border-bottom: 1.2px solid #404a8c12;
+    }
+    .name {
+      color: #63c8f9;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-shadow: 0 1px 3px #1939539c;
+    }
+    .admin-btn {
+      display: none;
+      margin-left: 14px;
+      color: #ffe3da;
+      background: none;
+      border: 1px solid #fff3;
+      cursor: pointer;
+      font-size: 0.92em;
+      border-radius: 7px;
+      padding: 0 10px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .admin-btn.active { display: inline; }
+    .admin-btn.active:hover {
+      background: #34344947;
+      color: #fd6262;
+    }
+    #input-area {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+      padding: 10px 7px;
+      box-shadow: 0 1px 8px #4d369228;
+    }
+    input, button {
+      padding: 7px;
+      font-size: 1em;
+      border-radius: 7px;
+      border: 1px solid #394e6e28;
+      outline: none;
+      transition: box-shadow 0.18s, border 0.19s;
+      font-family: inherit;
+      background: #151820e6;
+      color: #e0e6f1;
+    }
+    input:focus, button:focus {
+      border: 1.5px solid #87cdffcc;
+      box-shadow: 0 0 8px #a0d4ff2c;
+      background: #222943f0;
+    }
+    button { cursor: pointer; }
+    button:disabled, input:disabled {
+      background: #2a2c30;
+      color: #667;
+      opacity: 0.56;
+      cursor: not-allowed;
+    }
+    #admin-area {
+      text-align: center;
+      margin-bottom: 16px;
+      color: #eaf0ff;
+      text-shadow: 0 2px 8px #24aaff14;
+    }
+    #user-list-area {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    #user-list-area strong {
+      color: #a9edff;
+      font-size: 1em;
+      margin-right: 6px;
+    }
+    #user-list {
+      display: inline-block;
+      padding: 5px 15px;
+      background: rgba(27,39,60,0.32);
+      border-radius: 11px;
+      box-shadow: 0 0 7px #1c9dbb19;
+      margin-left: 5px;
+    }
+    .user-list-btn {
+      display: inline-block;
+      margin: 2px 5px;
+      background: #1d283e;
+      color: #69e2ff;
+      font-weight: bold;
+      border: 1.2px solid #00569933;
+      border-radius: 5px;
+      padding: 3px 9px;
+      cursor: pointer;
+      font-size: 1em;
+      transition: background 0.16s, color 0.15s, border 0.19s;
+    }
+    .user-list-btn:hover {
+      background: #46b2ff44;
+      color: #e8faff;
+      border: 1.2px solid #66fdff96;
+    }
+    .user-list-btn.timeout {
+      color: #ffabcf;
+      border: 1.2px solid #ff45aa80;
+      background: #3b2b3b6f;
+      text-decoration: line-through;
+    }
+    #clear-btn, #toggle-btn {
+      display: none;
+      margin-top: 6px;
+      margin-left: 7px;
+      margin-right: 6px;
+      border-radius: 7px;
+      background: linear-gradient(90deg,#283c9024 60%,#22324911 100%);
+      color: #baf3ff;
+      font-weight: bold;
+      border: 1.6px solid #90f0ff33;
+      padding: 7px 15px;
+      box-shadow: 0 0 7px #3af3fa11;
+    }
+    #clear-btn.active, #toggle-btn.active { display: inline-block; }
+    #clear-btn.active:hover, #toggle-btn.active:hover{
+      background: #2788ff28;
+      color: #fff;
+      border-color:#2afafe60;
+    }
+    #chat-state {
+      margin-left: 12px;
+      font-weight: bold;
+      color: #76cbff;
+      text-shadow: 0 0 8px #a6ffff43, 0 0 3px #c5daff;
+      font-size:1em;
+    }
+    #chat-state.off {
+      color: #fa8ace;
+      text-shadow: 0 0 10px #ffabea55, 0 1px 8px #fff3f36c;
+    }
+    #error-msg {
+      color: #ffb8b8;
+      height: 1.5em;
+      text-align: center;
+      font-weight: bold;
+      text-shadow: 0 1px 12px #fff;
+      margin-bottom: 4px;
+    }
+    #timeout-remain {
+      color: #ff98bb;
+      display: block;
+      text-align: center;
+      font-size: 1em;
+      font-weight: bold;
+      height: 1.6em;
+      margin-bottom: 2px;
+      text-shadow: 0 2px 8px #fae4fc22;
+    }
+    ::selection { background:#7ee2fa2a;}
+    @media (max-width: 560px) {
+      #container { width: 97vw; min-width: 0; padding: 4vw 2vw; }
+      #messages { height: 37vw;}
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+  <div id="container">
+    <h2>雑談部屋 - NIGHT SNOW</h2>
+    <div id="admin-area">
+      <input type="password" id="admincode" placeholder="管理者コード" style="width: 130px;">
+      <button onclick="loginAdmin()">管理者ログイン</button>
+      <button id="clear-btn" onclick="clearAll()" >全消去</button>
+      <button id="toggle-btn" onclick="toggleChat()" >チャットOFFにする</button>
+      <span id="chat-state" class="on">チャット受付中</span>
+    </div>
+    <div id="user-list-area"></div>
+    <div id="messages"></div>
+    <div id="timeout-remain"></div>
+    <div id="error-msg"></div>
+    <div id="input-area">
+      <input type="text" id="name" placeholder="名前" style="width: 80px">
+      <input type="text" id="message" placeholder="メッセージ" style="flex: 1">
+      <button id="send-btn" onclick="sendMsg()">送信</button>
+    </div>
+  </div>
+  <script>
+    // 雪エフェクト
+    const canvas = document.getElementById('snow-canvas');
+    const ctx = canvas.getContext('2d');
+    let snowflakes = [];
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    function createSnowflakes() {
+      const count = Math.min(140, Math.floor(window.innerWidth/12));
+      while (snowflakes.length < count) {
+        snowflakes.push({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          radius: Math.random() * 1.6 + 1,
+          density: Math.random() * 1.7 + 0.5,
+          speedX: Math.random() * 0.7 - 0.35
+        });
+      }
+    }
+    function drawSnowflakes() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.globalAlpha = 0.75;
+      ctx.fillStyle = 'rgba(220,235,255,0.95)';
+      snowflakes.forEach(flake => {
+        ctx.beginPath();
+        ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+      moveSnowflakes();
+    }
+    function moveSnowflakes() {
+      snowflakes.forEach(flake => {
+        flake.y += flake.density;
+        flake.x += flake.speedX;
+        if (flake.y > window.innerHeight) {
+          flake.y = -flake.radius;
+          flake.x = Math.random() * window.innerWidth;
+        }
+        if (flake.x > window.innerWidth) flake.x = 0;
+        if (flake.x < 0) flake.x = window.innerWidth;
+      });
+    }
+    function animateSnow() {
+      drawSnowflakes();
+      requestAnimationFrame(animateSnow);
+    }
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      createSnowflakes();
+    });
+    resizeCanvas(); createSnowflakes(); animateSnow();
+
+    // --- NGワード・タイムアウト制御 ---
+    const NG_WORDS = [
+      "ばか", "しね", "死ね", "ころす", "殺す", "うざ", "黙れ", "キモ", "淫", "エロ", "ちんこ", "ちんちん", "まんこ",
+      "セックス", "セクハラ", "レイプ", "ぶっ殺", "ねえちゃん", "くそ", "くそが", "fuck", "shit", "bitch", "faggot", "cum", "dick", "pussy"
+    ];
+    const TIMEOUT_MINUTES = 3;
+
+    // ユーザー名→解除タイムスタンプ
+    let timeoutMap = {};
+
+    // チャット本体
+    const ADMIN_CODE = "2020";
+    let isAdmin = false;
+    let chatEnabled = true;
+    const messages = [];
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, function(m){
+        return ({
+          '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+        })[m];
+      });
+    }
+
+    function showError(msg) {
+      document.getElementById('error-msg').textContent = msg;
+      setTimeout(() => {
+        // document.getElementById('error-msg').textContent = '';
+      }, 3200);
+    }
+
+    function checkNGWord(target) {
+      const lower = target.toLowerCase();
+      return NG_WORDS.some(word => lower.includes(word));
+    }
+
+    // タイムアウト残り時間表示
+    let timeoutTimer = null;
+    function showTimeoutRemain(ms) {
+      const remainDiv = document.getElementById('timeout-remain');
+      if(ms <= 0) {
+        remainDiv.textContent = '';
+        return;
+      }
+      let sec = Math.ceil(ms/1000);
+      let min = Math.floor(sec/60);
+      sec = sec % 60;
+      remainDiv.textContent = `タイムアウト中: 残り${min > 0 ? min+'分':''}${sec}秒送信できません`;
+    }
+
+    // 現在ユーザーがタイムアウト中か調べる
+    function isUserTimeout(name) {
+      const t = timeoutMap[name];
+      if(!t) return false;
+      const now = Date.now();
+      if(now < t) {
+        showTimeoutRemain(t-now);
+        if(!timeoutTimer) {
+          timeoutTimer = setInterval(()=>{
+            let remaining = t-Date.now();
+            showTimeoutRemain(remaining);
+            if(remaining <= 0) {
+              clearInterval(timeoutTimer);
+              timeoutTimer = null;
+              showTimeoutRemain(0);
+            }
+          }, 1000);
+        }
+        return true;
+      }
+      showTimeoutRemain(0);
+      return false;
+    }
+
+    function sendMsg() {
+      if (!chatEnabled && !isAdmin) return;
+      const name = document.getElementById('name').value.trim();
+      const msg = document.getElementById('message').value.trim();
+      if (!name) {
+        showError("名前を入力してください");
+        return;
+      }
+      // タイムアウト中チェック
+      if (isUserTimeout(name)) {
+        showError("タイムアウト中です");
+        return;
+      }
+      if (!msg) {
+        showError("メッセージを入力してください");
+        return;
+      }
+      // NGワード判定
+      if (checkNGWord(name) || checkNGWord(msg)) {
+        timeoutMap[name] = Date.now() + TIMEOUT_MINUTES*60000;
+        showTimeoutRemain(TIMEOUT_MINUTES*60000);
+        showError("不適切な発言が検出された為。タイムアウトされました。");
+        renderUserList();
+        return;
+      }
+      messages.push({name, msg});
+      renderMsgs();
+      document.getElementById('message').value = "";
+      document.getElementById('error-msg').textContent = '';
+      renderUserList();
+    }
+
+    function renderMsgs() {
+      const box = document.getElementById('messages');
+      box.innerHTML = messages.map((m, i) => (
+        `<div class="msg">
+          <span><span class="name">${escapeHTML(m.name)}:</span> ${escapeHTML(m.msg)}</span>
+          <button class="admin-btn${isAdmin?' active':''}" onclick="deleteMsg(${i})">削除</button>
+        </div>`
+      )).join('');
+      box.scrollTop = box.scrollHeight;
+      renderUserList();
+    }
+
+    function deleteMsg(idx) {
+      if(!isAdmin) return;
+      messages.splice(idx, 1);
+      renderMsgs();
+    }
+
+    function clearAll() {
+      if(!isAdmin) return;
+      if(confirm('全投稿を削除します。よろしいですか？')) {
+        messages.length = 0;
+        renderMsgs();
+      }
+    }
+
+    // --- 管理者向けユーザーリスト＆手動タイムアウト機能 ---
+    function renderUserList() {
+      if (!isAdmin) {
+        document.getElementById('user-list-area').innerHTML = '';
+        return;
+      }
+      // 現在表示中の名前の一覧（過去の発言全て）
+      const allNames = messages.map(m => m.name);
+      // 重複除去
+      const uniqueNames = [...new Set(allNames)];
+      // タイムアウト状態でソート
+      uniqueNames.sort((a,b)=>{
+        const aa = !!timeoutMap[a] && timeoutMap[a]>Date.now();
+        const bb = !!timeoutMap[b] && timeoutMap[b]>Date.now();
+        return (aa === bb) ? a.localeCompare(b) : (bb- aa);
+      });
+      // UI生成
+      let html = '';
+      if (uniqueNames.length > 0) {
+        html += `<strong>ユーザー管理:</strong> <span id="user-list">`;
+        for (const name of uniqueNames) {
+          const isTimeout = !!timeoutMap[name] && timeoutMap[name] > Date.now();
+          html += `<button class="user-list-btn${isTimeout?" timeout":""}" onclick="adminTimeoutUser('${escapeJS(name)}', ${isTimeout})">${escapeHTML(name)}</button>`;
+        }
+        html += '</span><span style="font-size:0.94em;color:#ff98bb;margin-left:12px;">（タイムアウト/解除どちらも可）</span>';
+      } else {
+        html = `<strong>ユーザー管理:</strong> <span style="color:#888;font-size:0.97em;">発言者なし</span>`;
+      }
+      document.getElementById('user-list-area').innerHTML = html;
+    }
+
+    // JSで安全に埋め込むための文字エスケープ
+    function escapeJS(str) {
+      return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function adminTimeoutUser(name, isTimeout) {
+      if (!isAdmin) return;
+      if(isTimeout) {
+        if(confirm(`「${name}」のタイムアウトを解除しますか？`)) {
+          delete timeoutMap[name];
+          renderUserList();
+          if(document.getElementById('name').value.trim() === name) showTimeoutRemain(0);
+        }
+      } else {
+        timeoutMap[name] = Date.now() + TIMEOUT_MINUTES*60000;
+        renderUserList();
+        alert(`「${name}」をタイムアウトしました`);
+        if(document.getElementById('name').value.trim() === name) showTimeoutRemain(TIMEOUT_MINUTES*60000);
+      }
+    }
+
+    function loginAdmin() {
+      const code = document.getElementById('admincode').value;
+      if(code === ADMIN_CODE) {
+        isAdmin = true;
+        document.getElementById('admincode').value = "";
+        document.getElementById('admincode').disabled = true;
+        document.getElementById('clear-btn').classList.add('active');
+        document.getElementById('toggle-btn').classList.add('active');
+        alert("管理者権限が有効になりました");
+        updateChatLockUI();
+        renderMsgs();
+        renderUserList();
+      } else {
+        alert("管理者コードが間違っています");
+      }
+    }
+
+    function toggleChat() {
+      chatEnabled = !chatEnabled;
+      updateChatLockUI();
+    }
+
+    function updateChatLockUI() {
+      const btn = document.getElementById('toggle-btn');
+      const state = document.getElementById('chat-state');
+      const sendBtn = document.getElementById('send-btn');
+      const messageInput = document.getElementById('message');
+      const nameInput = document.getElementById('name');
+      if(chatEnabled) {
+        btn.textContent = 'チャットOFFにする';
+        state.textContent = 'チャット受付中';
+        state.className = 'on';
+        sendBtn.disabled = false;
+        messageInput.disabled = false;
+        nameInput.disabled = false;
+      } else {
+        btn.textContent = 'チャットONにする';
+        state.textContent = 'チャット停止中';
+        state.className = 'off';
+        if(!isAdmin){
+          sendBtn.disabled = true;
+          messageInput.disabled = true;
+          nameInput.disabled = true;
+        }
+      }
+      if(isAdmin){
+        sendBtn.disabled = false;
+        messageInput.disabled = false;
+        nameInput.disabled = false;
+      }
+    }
+
+    updateChatLockUI();
+    window.onload = function() {
+      renderMsgs();
+      updateChatLockUI();
+      renderUserList();
+    }
+  </script>
+</body>
+</html>
